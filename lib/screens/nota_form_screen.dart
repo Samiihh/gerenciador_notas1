@@ -1,7 +1,9 @@
 import 'package:gerenciador_notas/models/nota.dart';
+import 'package:gerenciador_notas/providers/notas_providers.dart';
 import 'package:gerenciador_notas/services/nota_storage_service.dart';
 import 'package:gerenciador_notas/widgets/custom_text_field.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class NotaFormScreen extends StatefulWidget {
   const NotaFormScreen({super.key});
@@ -34,7 +36,9 @@ class _NotaFomrScreenState extends State<NotaFormScreen> {
     );
 
     try {
-      await _storage.adicionarNota(nota); //aguarda e  grava
+      await context.read<NotasProviders>().adicionarNota(
+        nota,
+      ); //aguarda e  grava
       if (!mounted) return;
       // pop fecha o cadastro e devolve o true para home
       Navigator.pop(context, true);

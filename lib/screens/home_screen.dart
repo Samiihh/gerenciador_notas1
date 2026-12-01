@@ -1,7 +1,9 @@
-import 'package:gerenciador_notas/models/nota.dart';
+
+import 'package:gerenciador_notas/providers/notas_providers.dart';
 import 'package:gerenciador_notas/screens/nota_form_screen.dart';
-import 'package:gerenciador_notas/services/nota_storage_service.dart';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -10,57 +12,59 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Instancia do serviço: a tela não acessa o pacote diretamente
-  final NotaStorageService _storage = NotaStorageService();
-  // Inicia uma lista vazia de notas
-  List<Nota> _notas = [];
-  // indica que os dados ainda estão sendo carregados
-  bool _carregando = true;
-
   @override
   void initState() {
     super.initState();
-    _carregarNotas(); // Inicia a leitura do nosso armazenamento
+    // read acessa o Provider SEM observar as mudanças.
+    // aqui so quer iniciar o carregamento uma vez
+    // O future é iniciado: interface oberserva o resultado
+    context.read<NotasProviders>().carregarNotas();
   }
 
-  Future<void> _carregarNotas() async {
-    final notasSalvas = await _storage.listarNotas();
-    if (!mounted) return;
-
-    setState(() {
-      _notas = notasSalvas;
-      _carregando = false;
-    });
-  }
-
-  Future<void> _abrirCadastro() async {
-    final bool? cadastrou = await Navigator.push<bool>(
+  void _abrirCadastro() async {
+    Navigator.push(
       context,
       MaterialPageRoute(
         // cria a tela que sera exibida
         builder: (context) => const NotaFormScreen(),
       ),
     );
-
-    if (!mounted) return; // verificando se existe a tela na arvore
-    if (cadastrou == true) {
-      await _carregarNotas(); // atualiza a nossa lista após salvar
-    }
   }
 
   @override
   Widget build(BuildContext context) {
+    //watch observa as alterações e recontroi esse biuld quando o Provider chamar notifyListeners();
+    final estado = context.watch<NotasProviders>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Minhas Notas')),
-      body: _carregando
+      // A condição escolhe o conteudo mostrado na home
+      body: estado.carregando
           ? const Center(child: CircularProgressIndicator())
-          : _notas.isEmpty
+          : estado.erro != null
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(estado.erro!),
+                  TextButton(
+                    onPressed: () {
+                      context.read<NotasProviders>().carregarNotas();
+                    },
+                    child: const Text('Tentar Novamente'),
+                  ),
+                ],
+              ),
+            )
+          : estado.notas.isEmpty
+          // sem registro, mostramos uma mensagem
           ? const Center(child: Text('Nenhuma Nota cadastrada.'))
+          // ListView.builder cria um item por posição
           : ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: _notas.length,
+              itemCount: estado.notas.length,
               itemBuilder: (context, index) {
-                final nota = _notas[index];
+                final nota = estado.notas[index];
 
                 return Card(
                   child: ListTile(
