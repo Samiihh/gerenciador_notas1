@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:gerenciador_notas/screens/home_screen.dart';
 
 // StatefulWidget: a tela precisa executar ações no sei ciclo de vida

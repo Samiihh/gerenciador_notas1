@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:gerenciador_notas/screens/splash_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   runApp(const GerenciadorNotasApp());
