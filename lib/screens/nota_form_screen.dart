@@ -1,12 +1,12 @@
 import 'package:gerenciador_notas/models/nota.dart';
 import 'package:gerenciador_notas/providers/notas_providers.dart';
-import 'package:gerenciador_notas/services/nota_storage_service.dart';
 import 'package:gerenciador_notas/widgets/custom_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class NotaFormScreen extends StatefulWidget {
-  const NotaFormScreen({super.key});
+  final Nota? nota;
+  const NotaFormScreen({super.key, this.nota});
   @override
   State<NotaFormScreen> createState() => _NotaFomrScreenState();
 }
@@ -14,8 +14,14 @@ class NotaFormScreen extends StatefulWidget {
 class _NotaFomrScreenState extends State<NotaFormScreen> {
   final _tituloController = TextEditingController();
   final _conteudoController = TextEditingController();
-  final _storage = NotaStorageService();
   bool _salvando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tituloController.text = widget.nota?.titulo ?? '';
+    _conteudoController.text = widget.nota?.conteudo ?? '';
+  }
 
   Future<void> _salvar() async {
     final titulo = _tituloController.text.trim();
@@ -29,19 +35,29 @@ class _NotaFomrScreenState extends State<NotaFormScreen> {
 
     setState(() => _salvando = true);
 
-    final nota = Nota(
-      id: DateTime.now().microsecondsSinceEpoch.toString(), // id personalizado
-      titulo: titulo, // titulo da anotação
-      conteudo: conteudo, // conteudo da anotação
-    );
+    final provider = context.read<NotasProviders>();
 
     try {
-      await context.read<NotasProviders>().adicionarNota(
-        nota,
-      ); //aguarda e  grava
+      if (widget.nota == null) {
+        final novaNota = Nota(
+          id: DateTime.now().microsecondsSinceEpoch
+              .toString(), // id personalizado
+          titulo: titulo, // titulo da anotação
+          conteudo: conteudo, // conteudo da anotação
+        );
+        await provider.adicionarNota(novaNota);
+      } else {
+        //Update: mantem o id original e substitui os texto
+        final notaEditada = Nota(
+          id: widget.nota!.id,
+          titulo: titulo,
+          conteudo: conteudo,
+        );
+        await provider.atualizarNotas(notaEditada);
+      }
+
       if (!mounted) return;
-      // pop fecha o cadastro e devolve o true para home
-      Navigator.pop(context, true);
+      Navigator.pop(context); // volta à home após salvar
     } catch (erro) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -60,8 +76,9 @@ class _NotaFomrScreenState extends State<NotaFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final editando = widget.nota != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Cadastrar Nota')),
+      appBar: AppBar(title: Text( editando ?'Editar nota ' : 'Cadastrar Nota')),
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),

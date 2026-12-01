@@ -51,4 +51,20 @@ class NotasProviders extends ChangeNotifier {
     // notificamos os widgets que usam contexr.watch ou Consumer.
     notifyListeners();
   }
+
+  // Update: Solicita a gravação dos novos dados da nota existente
+  Future<void> atualizarNotas(Nota notaAtualizada) async {
+    await _storage.atualizarNota(notaAtualizada);
+    _notas = await _storage.listarNotas(); // busca lista atualizada
+    _erro = null;
+    notifyListeners(); // Atualiza a home sem recarregar a tela.
+  }
+
+  // Delete : solicita ao serviço a remoção da nota escolhida
+  Future<void> excluirNota(String id) async {
+    await _storage.excluirNota(id);
+    _notas = await _storage.listarNotas();
+    _erro = null;
+    notifyListeners(); // a lista visual deixa de mostrar a nota
+  }
 }

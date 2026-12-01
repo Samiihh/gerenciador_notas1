@@ -75,4 +75,28 @@ class NotaStorageService {
     notas.add(novaNota); // insere a nova nota no fim da lista
     await salvarLista(notas); // Grava a Lista inteira novamente
   }
+
+  // UPDATE:  recebe a nota com o mesmo id e os novos texto.
+  Future<void> atualizarNota(Nota notaAtualizada) async {
+    final notas = await listarNotas(); // Recuperar os registros
+    //indexWhere procura a posição cujo o id correspondente ao informado
+    final indice = notas.indexWhere((nota) => nota.id == notaAtualizada.id);
+
+    if (indice == -1) {
+      //StateError informa que não é possive editar nota inexistente
+      throw StateError('Nota não encontrada');
+    }
+
+    // Substitui apenas a nota localizada, mantendo as demais
+    notas[indice] = notaAtualizada;
+    await salvarLista(notas); // Grava a alteração no dispositivo.
+  }
+
+  //Delete: remver um registro usando o identificador unico
+  Future<void> excluirNota(String id) async {
+    final notas = await listarNotas();
+    //removeWhere exlui intens que atendem à condição informada.
+    notas.removeWhere((nota) => nota.id == id);
+    await salvarLista(notas);
+  }
 }
