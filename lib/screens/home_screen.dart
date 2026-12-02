@@ -1,4 +1,4 @@
-
+import 'package:gerenciador_notas/models/nota.dart';
 import 'package:gerenciador_notas/providers/notas_providers.dart';
 import 'package:gerenciador_notas/screens/nota_form_screen.dart';
 
@@ -21,14 +21,49 @@ class _HomeScreenState extends State<HomeScreen> {
     context.read<NotasProviders>().carregarNotas();
   }
 
-  void _abrirCadastro() async {
+  void _abrirFormulario({Nota? nota}) async {
     Navigator.push(
       context,
       MaterialPageRoute(
         // cria a tela que sera exibida
-        builder: (context) => const NotaFormScreen(),
+        builder: (context) => NotaFormScreen(nota: nota),
       ),
     );
+  }
+
+  Future<void> _confirmarExclusao(Nota nota) async {
+    final bool? confirmou = await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir nota?'),
+        content: Text('Deseja excluir "${nota.titulo}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Exluir'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmou != true) return;
+
+    final provider = context.read<NotasProviders>();
+
+    try {
+      await provider.excluirNota(nota.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Nota excluida!')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Erro ao excluir nota.')));
+    }
   }
 
   @override
@@ -71,12 +106,34 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: Text(nota.titulo),
                     subtitle: Text(nota.conteudo),
                     leading: const Icon(Icons.description_outlined),
+
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Editar nota',
+                          onPressed: () {
+                            _abrirFormulario(nota: nota);
+                          },
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+
+                        IconButton(
+                          tooltip: 'Excluir nota',
+                          onPressed: () {
+                            _confirmarExclusao(nota);
+                          },
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+
+                      ],
+                    ),
                   ),
                 );
               },
             ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _abrirCadastro,
+        onPressed: _abrirFormulario,
         tooltip: 'Cadastrar nota',
         child: const Icon(Icons.add),
       ),
